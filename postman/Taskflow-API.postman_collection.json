@@ -1,0 +1,75 @@
+{
+  "info": {
+    "_postman_id": "taskflow-api-collection-v1",
+    "name": "Taskflow API - Complete Requirements",
+    "description": "Zorunlu CRUD ve logger kapsamı ile filtreleme, arama, sayfalama, validation ve raporlama pratikleri.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "request": { "method": "GET", "url": "{{baseUrl}}/health" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('health is ok', () => pm.response.to.have.status(200));", "pm.test('status is ok', () => pm.expect(pm.response.json().data.status).to.eql('ok')); "] } }]
+    },
+    {
+      "name": "Create task",
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \"API integration test task\",\n  \"description\": \"backend keyword searchable\",\n  \"priority\": \"high\",\n  \"assignee\": \"Ayse Yilmaz\",\n  \"project\": \"Taskflow\"\n}" }, "url": "{{baseUrl}}/api/v1/tasks" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('created with 201', () => pm.response.to.have.status(201));", "const body = pm.response.json();", "pm.expect(body.data.id).to.be.a('string');", "pm.environment.set('taskId', body.data.id);", "pm.test('default status is pending', () => pm.expect(body.data.status).to.eql('pending'));", "pm.test('created task fields', () => pm.expect(body.data.title).to.eql('API integration test task')); "] } }]
+    },
+    {
+      "name": "List tasks with pagination",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/tasks?page=1&limit=10&sort=createdAt&order=desc" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('list returns 200', () => pm.response.to.have.status(200));", "pm.expect(pm.response.json().data).to.be.an('array');", "pm.expect(pm.response.json().pagination).to.have.property('total');", "pm.test('page metadata', () => pm.expect(pm.response.json().pagination.page).to.eql(1));"] } }]
+    },
+    {
+      "name": "Get task detail",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/tasks/{{taskId}}" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('detail returns 200', () => pm.response.to.have.status(200));", "pm.test('id matches', () => pm.expect(pm.response.json().data.id).to.eql(pm.environment.get('taskId')));"] } }]
+    },
+    {
+      "name": "Update task",
+      "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"status\": \"completed\",\n  \"priority\": \"high\"\n}" }, "url": "{{baseUrl}}/api/v1/tasks/{{taskId}}" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('updated with 200', () => pm.response.to.have.status(200));", "pm.test('status changed', () => pm.expect(pm.response.json().data.status).to.eql('completed'));", "pm.expect(pm.response.json().data.updatedAt).to.be.a('string');"] } }]
+    },
+    {
+      "name": "Filter by status and priority",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/tasks?status=completed&priority=high&sort=title&order=asc" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('filter returns 200', () => pm.response.to.have.status(200));", "pm.expect(pm.response.json().data.some((task) => task.id === pm.environment.get('taskId'))).to.eql(true);"] } }]
+    },
+    {
+      "name": "Search keyword and assignee",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/tasks?keyword=backend&assignee=ayse&page=1&limit=5" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('search returns 200', () => pm.response.to.have.status(200));", "pm.expect(pm.response.json().data.some((task) => task.id === pm.environment.get('taskId'))).to.eql(true);"] } }]
+    },
+    {
+      "name": "Validation rejects invalid input",
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \" \",\n  \"priority\": \"urgent\"\n}" }, "url": "{{baseUrl}}/api/v1/tasks" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('invalid data returns 400', () => pm.response.to.have.status(400));", "pm.expect(pm.response.json().error.details).to.be.an('array').that.is.not.empty;"] } }]
+    },
+    {
+      "name": "Completed report",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/reports/completed" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('completed report returns 200', () => pm.response.to.have.status(200));", "pm.expect(pm.response.json().data.count).to.be.a('number').and.greaterThan(0);"] } }]
+    },
+    {
+      "name": "Pending and summary reports",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/reports/pending" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('pending report returns 200', () => pm.response.to.have.status(200));", "pm.expect(pm.response.json().data.count).to.be.a('number');"] } }]
+    },
+    {
+      "name": "Summary report",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/reports/summary" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('summary returns 200', () => pm.response.to.have.status(200));", "pm.expect(pm.response.json().data).to.have.property('byStatus');", "pm.expect(pm.response.json().data).to.have.property('byPriority');"] } }]
+    },
+    {
+      "name": "Delete task",
+      "request": { "method": "DELETE", "url": "{{baseUrl}}/api/v1/tasks/{{taskId}}" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('deleted with 204', () => pm.response.to.have.status(204));"] } }]
+    },
+    {
+      "name": "Deleted task returns 404",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/tasks/{{taskId}}" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('deleted item not found', () => pm.response.to.have.status(404));"] } }]
+    }
+  ]
+}
